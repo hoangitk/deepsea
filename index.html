@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- project: 🌊 Deepsea -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deepsea playground</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='82' font-size='84'>🌊</text></svg>">
+  <link rel="stylesheet" href="playground.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header>
+    <h1><span aria-hidden="true">🌊</span> Deepsea</h1>
+    <button id="connection" type="button" title="Select the server and the schema" aria-haspopup="dialog">This server</button>
+    <span class="grow"></span>
+    <fieldset id="profiles" hidden><legend>Send as</legend></fieldset>
+    <button id="format" type="button" title="Write the query with indents">Format</button>
+    <button id="run" type="button" class="primary" title="Ctrl + Enter">Run</button>
+  </header>
+
+  <main>
+    <section class="pane" id="schema-pane" aria-label="Samples and schema">
+      <div id="side-tabs" class="bar tabs" role="tablist" aria-label="Samples and schema" hidden>
+        <button type="button" role="tab" id="tab-samples" aria-controls="samples">Samples</button>
+        <button type="button" role="tab" id="tab-schema" aria-controls="schema-part">Schema</button>
+      </div>
+      <div id="samples" role="tabpanel" aria-labelledby="tab-samples" hidden></div>
+      <div id="schema-part" role="tabpanel" aria-label="Schema">
+        <div class="bar"><input id="search" type="search" placeholder="Find a path, a type, or a field" aria-label="Find in the schema" autocomplete="off" spellcheck="false"></div>
+        <div id="schema" class="list" role="tree" aria-label="Schema" tabindex="0"></div>
+        <div id="details" aria-live="polite" hidden></div>
+      </div>
+    </section>
+
+    <section class="pane" id="query-pane" aria-label="Query">
+      <div id="query" class="editor"></div>
+      <div class="bar tabs" role="tablist" aria-label="Input">
+        <button type="button" role="tab" id="tab-variables" aria-controls="variables">Variables</button>
+        <button type="button" role="tab" id="tab-headers" aria-controls="headers">Headers</button>
+        <span id="input-error" class="error" role="status"></span>
+      </div>
+      <div id="variables" class="editor small" role="tabpanel" aria-labelledby="tab-variables"></div>
+      <div id="headers" class="editor small" role="tabpanel" aria-labelledby="tab-headers"></div>
+    </section>
+
+    <section class="pane" id="output-pane" aria-label="Plan and result">
+      <div class="bar tabs" role="tablist" aria-label="Output">
+        <button type="button" role="tab" id="tab-plan" aria-controls="plan">Plan</button>
+        <button type="button" role="tab" id="tab-result" aria-controls="result">Result</button>
+        <button type="button" role="tab" id="tab-calls" aria-controls="calls">Calls</button>
+        <span class="grow"></span>
+        <span id="status" role="status"></span>
+      </div>
+      <div id="plan" role="tabpanel" aria-labelledby="tab-plan" tabindex="0"></div>
+      <div id="calls" role="tabpanel" aria-labelledby="tab-calls" tabindex="0"></div>
+      <div id="result" role="tabpanel" aria-labelledby="tab-result">
+        <div id="errors"></div>
+        <div id="data" class="editor"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="connect" aria-labelledby="connect-title">
+    <form id="connect-form">
+      <h2 id="connect-title">Connect to a server</h2>
+      <label>Endpoint
+        <input id="endpoint" list="servers" placeholder="/api/deepsea" autocomplete="off" spellcheck="false">
+      </label>
+      <datalist id="servers"></datalist>
+      <fieldset>
+        <legend>Schema</legend>
+        <label class="choice"><input type="radio" name="source" value="endpoint" checked> From the endpoint, with <code>__introspect</code></label>
+        <label class="choice"><input type="radio" name="source" value="address"> From a different address</label>
+        <input id="schema-address" aria-label="The address of the schema" placeholder="/api/deepsea/introspection" autocomplete="off" spellcheck="false">
+        <label class="choice"><input type="radio" name="source" value="file"> From a file</label>
+        <input id="schema-file" type="file" accept=".json,application/json" aria-label="The file with the schema">
+      </fieldset>
+      <p id="connect-help" class="help">The page sends the headers in the tab Headers. It does not show the plan and the calls of a different server.</p>
+      <p id="connect-error" class="error" role="alert"></p>
+      <div class="buttons">
+        <button id="save-schema" type="button">Save the schema as a file</button>
+        <span class="grow"></span>
+        <button id="disconnect" type="button">Use this server</button>
+        <button id="connect-cancel" type="button">Cancel</button>
+        <button id="connect-ok" type="submit" class="primary">Connect</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
