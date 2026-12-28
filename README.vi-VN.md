@@ -5,7 +5,9 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![.NET 10+](https://img.shields.io/badge/.NET-10.0%2B-512BD4)](https://dotnet.microsoft.com/)
 
-> 🚧 **Lưu ý**: Deepsea đang ở phiên bản **preview** - API có thể thay đổi.Sẽ được opensource tại https://github.com/hoangitk/deepsea sau khi ổn định.
+> 🚧 **Lưu ý**: Deepsea đang ở phiên bản **preview** - API có thể thay đổi. Mã nguồn chưa được công khai.
+
+> ▶️ **Dùng thử ngay**: [playground online](https://hoangitk.github.io/deepsea/) chạy trong trình duyệt, không cần cài đặt gì.
 
 > 🌐 Language: **Tiếng Việt** | [English](https://github.com/hoangitk/deepsea/blob/main/README.md)
 
@@ -21,30 +23,7 @@ Deepsea được thiết kế với trọng tâm là tính tinh gọn và dễ t
 - **Không tạo thêm bề mặt DSL phức tạp cho client**: query có thể được dựng trực tiếp bằng object native.
 - **Shape dữ liệu rõ ràng**: kết quả trả về đi theo projection đã yêu cầu.
 - **Khả năng mở rộng theo pipeline**: middleware, directives, batching phối hợp cùng nhau.
-- **Báo lỗi sớm**: lỗi schema và lỗi query được phát hiện trước khi invoke runtime.
-
-## Mô hình truy vấn cốt lõi
-
-Deepsea giữ mô hình nhỏ gọn và dễ nhớ:
-
-- Dùng `()` để truyền arguments.
-- Dùng các key object thông thường để projection field.
-- Dùng `=>` để alias, unnest
-- Dùng path key như `movie.byId` cho root member call.
-- Dùng key có prefix `@` cho directives.
-- Dùng key có prefix `$` cho variables.
-
-```json
-{
-  "movie.byId": {
-    "()": { "id": "$id" }
-    "title": true,
-    "actors": {
-      "name=>": true
-    },
-  },
-}
-```
+- **Báo lỗi sớm**: planner tìm ra lỗi của query trước khi chạy resolver.
 
 ## Schema không cần ceremony
 
@@ -59,37 +38,76 @@ public record Actor(int Id, string Name);
 public class MovieService
 {
     public async Task<Movie> ById(int id) => ...;
-    public async Task<IEnumerable<Movie>> Search(string title) => ...;
+    public async Task<IEnumerable<Movie>> Search(Filter filter) => ...;
 }
 
 // Một dòng để expose tất cả
 var schema = new DeepseaSchema();
 
 // Convention mặc định: tên class -> prefix
-schema.Register<MovieService>();        // -> movieService.byId, movieService.search
+schema.Register<MovieService>();        // -> movieService/byId, movieService/search
 
 // Custom prefix cho path gọn hơn
-schema.Register<MovieService>("movie"); // -> movie.byId, movie.search
+schema.Register<MovieService>("movie"); // -> movie/byId, movie/search
 
-// Batch -> movie.actors
+// Batch -> Movie.actors
 schema.Register<Movie>(
     "actors",
-    (IEnumerable<Movie> movies, Db db) => //Dictionary<Movie, Actor[]>,
+    async (IEnumerable<Movie> movies, Db db) =>
+    {
+        // Một lần gọi cho tất cả phim
+        ILookup<int, Actor> actors = await db.FindActorsAsync(movies.Select(m => m.Id));
+        return movies.ToDictionary(m => m, m => actors[m.Id].ToArray());
+    },
     DeepseaMemberType.Batch);
 
 // Nested types (Movie, Actor) tự discovery - không cần register
 ```
 
+## Mô hình truy vấn cốt lõi
+
+Deepsea giữ mô hình nhỏ gọn và dễ nhớ:
+
+- Dùng `()` để truyền arguments.
+- Dùng các key object thông thường để projection field.
+- Dùng `"title => name"` để đổi tên field, và `"name=>"` để trả về một giá trị thay cho cả object.
+- Dùng `...` để chọn field của một kiểu trong union: `"...Lab": { "specimenType": true }`.
+  Nó cũng dùng được để đưa các field của một object ra object cha.
+- Dùng `/` để gom các field vào một object: `"info/": { "year": true }`.
+- Dùng path key như `movie/byId` cho root member call.
+- Dùng key có prefix `@` cho directives.
+- Dùng key có prefix `$` cho variables.
+
+```json
+{
+  "movie/byId": {
+    "()": {
+      "id": "$id"
+    },
+    "title": true,
+    "actors": {
+      "name=>": true
+    }
+  }
+}
+```
+
 ## Tính năng nổi bật
 
-- **Projection và alias**: `"title => ten": true`, `"gender=>": { ... }` (unnest).
-- **Batch execution**: resolver có thể nhận `IEnumerable<T>` để giảm N+1 query.
-- **Directive pipeline**: hỗ trợ nhóm directive điều khiển, biến đổi, metadata.
-- **Middleware pipeline**: áp dụng auth, caching, logging, và cross-cutting concerns.
-- **Variables**: token dạng `$var` được resolve từ `ctx.Variables`.
-- **Union và fragments**: hỗ trợ `__typename` và projection dạng fragment.
-- **Partial results**: field lỗi vẫn được gom error, field thành công vẫn trả về bình thường.
-- **Thực thi song song**: các field cùng cấp có thể chạy song song với `MaxParallelTasks`.
+Bắt đầu với [hướng dẫn sử dụng](docs/README.md) (tiếng Anh). Xem [tài liệu tính năng cốt lõi](docs/core-features.vi-VN.md) để biết hành vi runtime hiện tại, ví dụ, test coverage và các giới hạn đã biết.
+
+- **Projection và alias**: `"title => ten": true`, `"gender": { "name=>": true }` (trả về một giá trị).
+- **Batch execution**: batch field nhận tất cả object cha trong một lần gọi, kể cả khi danh sách lồng nhau, nên tránh được N+1 query.
+- **Directive**: `@include`, `@recurse` (đọc dữ liệu dạng cây), `@depends`, `@store`, `@upper`, `@lower`, `@mask`, `@format`, `@convert`, `@join`, `@count`, và directive của riêng bạn. Xem [Use directives](docs/04-use-directives.md).
+- **Thứ tự chạy**: client dùng `@depends` khi một field phải chạy sau field khác, ví dụ sau khi dữ liệu được ghi.
+- **Dùng kết quả làm tham số**: `"@store": "newMovie"` lưu kết quả của một field, và `"$store$.newMovie.id"` dùng kết quả đó trong tham số của field khác, ngay trong cùng một request. Xem [Use a result in a different field](docs/04-use-directives.md#use-a-result-in-a-different-field-with-store).
+- **Middleware pipeline**: thêm authorization, caching, logging và cross-cutting behavior bằng middleware tùy chỉnh.
+- **Field gate**: `IFieldGate` cho phép, thay thế hoặc từ chối từng giá trị của từng item ở phía server, trước các directive của client.
+- **Dữ liệu cá nhân**: `[PiiField]` và `PiiFieldGate` trả giá trị thật, che, thay bằng placeholder hoặc từ chối theo từng user và từng item, dựa trên `IPiiPolicy` của bạn. Gói: `Deepsea.Applications.PiiGates`. Xem [Protect personal data with PiiGates](docs/11-pii-gates.md).
+- **Variables**: `"$name"` lấy giá trị từ `variables` trong request.
+- **Union và fragments**: `__typename` cho biết kiểu, và `"...Lab": { ... }` chọn field của một kiểu. Xem [Query a union](docs/02-write-queries.md#query-a-union).
+- **Partial results**: field bị lỗi hoặc timeout trả về `null` kèm lỗi có path. Các field khác vẫn trả dữ liệu.
+- **Thực thi song song**: sibling field trong object projection có thể chạy song song; cấu hình `MaxConcurrentTasks` để giới hạn concurrency.
 
 ## Kiến trúc
 
@@ -106,32 +124,51 @@ Kiến trúc này giúp test dễ dàng, thực thi an toàn hơn, và tạo kh�
 ## Bắt đầu nhanh
 
 ```bash
-dotnet add package Deepsea
+dotnet add package Deepsea --prerelease
+dotnet add package Microsoft.Extensions.DependencyInjection   # ASP.NET Core đã có package này
 ```
 
-```csharp
-// 1. Khai báo schema
-var schema = new DeepseaSchema();
-schema.Register(typeof(MovieService));
+Các gói tùy chọn:
 
-// 2. Tạo runtime
-var runtime = new DeepseaRuntime(schema);
+- `Deepsea.Applications.PiiGates`: Bảo vệ các field có `[PiiField]` ở phía server.
+- `Deepsea.Applications.PhiGates`: Bảo vệ các field trong file cấu hình ở phía server. Xem [Protect the fields of a file with PhiGates](docs/12-phi-gates.md).
+- `Deepsea.Extensions.Dynamic`: Đọc kết quả dưới dạng `dynamic` của C#.
+- `Deepsea.Extensions.Playground`: Thêm một trang để viết query, xem plan và kết quả. Xem [Use the playground](docs/01-get-started.md#use-the-playground).
+
+Các gói `Deepsea.Applications.*` là lời giải cho một nhu cầu cụ thể. Bạn có thể dùng luôn, hoặc tự viết [field gate](docs/05-use-middleware.md#protect-values-with-a-field-gate) của mình.
+
+```csharp
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Deepsea;
+using Microsoft.Extensions.DependencyInjection;
+
+// 1. Đăng ký service và khai báo schema
+var services = new ServiceCollection();
+services.AddSingleton<Db>();
+services.AddScoped<MovieService>();
+services.AddDeepsea(
+    cfg => { },
+    schema => schema.Register<MovieService>("movie"));
+
+// 2. Lấy runtime từ DI
+using var provider = services.BuildServiceProvider();
+using var scope = provider.CreateScope();
+var runtime = scope.ServiceProvider.GetRequiredService<DeepseaRuntime>();
 
 // 3. Thực thi query
-var result = await runtime.ExecuteAsync(new DeepseaRequest
-{
-    Query = JsonNode.Parse("""
+var result = await runtime.ExecuteAsync(new DeepseaRequest(
+    Query: JsonNode.Parse("""
     {
-        "movie.byId": {
+        "movie/byId": {
             "()": { "id": "$id" },
             "title": true
         }
     }
-    """),
-    Variables = new DeepseaVariables { ["id"] = 1 }
-});
+    """)!,
+    Variables: new DeepseaVariables { ["id"] = 1 }));
 
-Console.WriteLine(result.Data);
+Console.WriteLine(JsonSerializer.Serialize(result.Data));
 ```
 
 ## Tích hợp ASP.NET Core
@@ -139,14 +176,17 @@ Console.WriteLine(result.Data);
 Deepsea tích hợp mượt mà với ASP.NET Core qua minimal APIs:
 
 ```csharp
+using Deepsea;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Register Deepsea services
-builder.Services.AddDeepsea(cfg =>
-{
-    cfg.Assemblies = [typeof(MovieService).Assembly];
-    cfg.ServiceLifetime = ServiceLifetime.Scoped;
-});
+builder.Services.AddSingleton<Db>();
+builder.Services.AddScoped<MovieService>();
+builder.Services.AddDeepsea(
+    cfg => { },
+    // Hoặc gắn [Root("movie")] lên class rồi đặt cfg.Assemblies
+    schema => schema.Register<MovieService>("movie"));
 
 var app = builder.Build();
 
@@ -156,16 +196,15 @@ app.MapPost("/api/deepsea", static async (
     DeepseaRuntime runtime,
     CancellationToken cancellationToken) =>
 {
-    runtime
-        .RegisterBuiltInDirectives()
-        .UseGlobalMiddlewares()
-        ;
     var result = await runtime.ExecuteAsync(request, cancellationToken);
     return Results.Ok(result);
 });
 
 await app.RunAsync();
 ```
+
+Các ví dụ sau dùng schema của [playground online](https://hoangitk.github.io/deepsea/), có nhiều field hơn. Để chạy thử, hãy chép giá trị của `query` vào trang đó.
+Với ứng dụng của bạn, hãy dùng port mà `dotnet run` hiển thị.
 
 - Gọi endpoint
 
@@ -174,7 +213,7 @@ curl -X POST http://localhost:5000/api/deepsea \
   -H "Content-Type: application/json" \
   -d '{
   "query": {
-    "movie.byId": {
+    "movie/byId": {
       "()": { "id": 1 },
       "id": true,
       "title": true,
@@ -194,7 +233,7 @@ curl -X POST http://localhost:5000/api/deepsea \
 ```json
 {
   "data": {
-    "movie.byId": {
+    "movie/byId": {
       "id": 1,
       "title": "Phàm Nhân Tu Tiên",
       "authors": [
@@ -211,12 +250,15 @@ curl -X POST http://localhost:5000/api/deepsea \
 
 ## Ví dụ hoàn chỉnh
 
+Query:
+
 ```json
-// query
 {
   "movie": {
     "search": {
-      "()": { "filter": "$filter" },
+      "()": {
+        "filter": "$filter"
+      },
       "id": true,
       "title": true,
       "authors": {
@@ -227,43 +269,56 @@ curl -X POST http://localhost:5000/api/deepsea \
       }
     },
     "count": {
-      "()": { "filter": "$filter" }
+      "()": {
+        "filter": "$filter"
+      }
     }
   }
 }
-// variables
-{ "filter": { "title": "Phàm Nhân" } }
+```
+
+Variables:
+
+```json
+{
+  "filter": {
+    "title": "Phàm Nhân"
+  }
+}
 ```
 
 Kết quả trả về đúng shape đã yêu cầu, directives được áp dụng theo pipeline, variables được resolve từ context, và nested field có thể batch-friendly.
 
-Ví dụ, kết quả có thể là:
+Kết quả:
 
 ```json
 {
-  "movie": {
-    "search": [
-      {
-        "id": 1,
-        "title": "Phàm Nhân Tu Tiên",
-        "authors": [
-          {
-            "name": "VONG NGỮ"
-          }
-        ],
-        "actors": ["Hàn Lập", "Nam Cung Uyển"]
-      }
-    ],
-    "count": 1
-  }
+  "data": {
+    "movie": {
+      "search": [
+        {
+          "id": 1,
+          "title": "Phàm Nhân Tu Tiên",
+          "authors": [
+            {
+              "name": "VONG NGỮ"
+            }
+          ],
+          "actors": ["Hàn Lập", "Nam Cung Uyển"]
+        }
+      ],
+      "count": 1
+    }
+  },
+  "errors": []
 }
 ```
 
-Lưu ý: `actors` là mảng scalar vì `name=>` đã unnest giá trị `name` ra khỏi mỗi actor object.
+Lưu ý: `actors` là mảng scalar vì `name=>` trả về `name` thay cho mỗi actor object.
 
 ## Roadmap
 
-Deepsea đang tích cực phát triển thành một query framework hoàn thiện. Đây là những gì sắp tới:
+Đây là những gì đã có (✅) và những gì sắp tới. Thứ tự có thể thay đổi.
 
 ### Phase 1: Nền tảng cốt lõi ✅
 
@@ -271,36 +326,36 @@ Deepsea đang tích cực phát triển thành một query framework hoàn thi�
 - Schema auto-discovery
 - Batch execution (tránh N+1)
 - Middleware & directives
+- Field gate và bảo vệ dữ liệu cá nhân, theo policy của bạn
 - Tích hợp ASP.NET Core
 
-### Phase 2: Production Ready 🚧 (middleware-powered)
+### Phase 2: Trải nghiệm lập trình viên ✅
 
-- **Query Caching**: cache response với TTL qua middleware
-- **Rate Limiting**: giới hạn complexity query theo từng client
-- **Audit Logging**: theo dõi mọi query với user context
-- **Performance Monitoring**: tracing query, cảnh báo slow query
-- **Authorization hooks**: bạn tự mang policy phân quyền vào
-- **Health Checks**: tích hợp ASP.NET Core health check
-- **Production Features**: directive DataMask
+- **Deepsea Playground**: trình soạn query tương tác với auto-complete, trong package `Deepsea.Extensions.Playground`
+- **Schema Explorer**: trình duyệt schema với tài liệu type
+- **Query Analyzer**: hiển thị execution plan, số lần gọi và thời gian chạy của resolver
+- **[Playground online](https://hoangitk.github.io/deepsea/)**: chạy ngay trong trình duyệt, không cần server
 
-### Phase 3: DX 📋
+### Phase 3: Client và dữ liệu 🚧
 
-- **Deepsea Playground**: trình soạn query tương tác với auto-complete
-- **Schema Explorer**: trình duyệt schema trực quan với tài liệu type
-- **Query Analyzer**: hiển thị execution plan và chi phí query
+Mỗi mục dưới đây đã có prototype:
 
-### Phase 4: Tính năng nâng cao 🔮
+- **C# client**: viết query bằng biểu thức C# và nhận kết quả có kiểu
+- **TypeScript client**: kiểu của kết quả được suy ra từ query
+- **Schema từ database**: dùng bảng và khóa ngoại của SQLite và Postgres, không cần viết class hay resolver
 
-- **Subscriptions**: streaming realtime qua WebSocket
-- **Schema Federation**: gộp nhiều Deepsea endpoint thành một graph
-- **Code Generation**: sinh TS/C# clients từ schema
-- **Source Generator**: AOT-friendly
+### Phase 4: Hướng tới 1.0 📋
 
-### Community & Ecosystem
+- **API ổn định**: chốt phần public API sẽ không thay đổi sau 1.0
+- **Giới hạn an toàn**: quyết định `MaxDepth` có giá trị mặc định hay không
+- **Access log**: ghi lại ai đã đọc field nhạy cảm nào (HIPAA, SOC 2)
+- **Tracing**: đưa các lần gọi resolver vào công cụ giám sát của bạn
+- **Hướng dẫn production**: health check, log request và rate limit bằng chức năng có sẵn của ASP.NET Core
 
-- How-to wiki
-- Entity Framework Core integration: đơn giản hóa đăng ký schema `DbSet` cho search, count, pagination, và CRUD
-- GraphQL gateway (bridge Deepsea services to GraphQL clients)
+### Đang thử nghiệm 🔮
+
+- **Native AOT**: khởi động nhanh cho function và tool
+- Subscriptions, schema federation và GraphQL gateway mới chỉ là ý tưởng. Nếu bạn cần, hãy mở một [issue](https://github.com/hoangitk/deepsea/issues).
 
 ## Nguồn cảm hứng
 
@@ -315,4 +370,4 @@ Deepsea lấy cảm hứng từ:
 
 ## Contributing
 
-PRs welcome! Xem [CONTRIBUTING.md](./CONTRIBUTING.md) để biết chi tiết.
+Bạn gặp lỗi hoặc có ý tưởng? Hãy mở một [issue](https://github.com/hoangitk/deepsea/issues). Mã nguồn chưa được công khai, nên pull request chỉ có thể sửa tài liệu.
