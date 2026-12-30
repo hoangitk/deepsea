@@ -8,23 +8,6 @@
 
 import { findDatabase } from "./databases.js";
 
-const sqlSample = {
-  group: "A database in the browser",
-  title: "Count and search with SQL",
-  description: "The variable gives the count and the list the same filter. The tab Calls shows the SQL of each field.",
-  query: {
-    "sql/movie/count => total": { "()": { filter: "$filter" } },
-    "sql/movie/search => movies": {
-      "()": { filter: "$filter", page: "$page", size: 3 },
-      title: true,
-      year: true,
-      author: { "name=>": true },
-      actors: { "name=>": true },
-    },
-  },
-  variables: { filter: { title: "v", fromYear: 2020 }, page: 1 },
-};
-
 /** Loads .NET, the database, and the demo. It returns a function with the parameters of fetch. */
 export async function startServer(databaseKey = "sqlite") {
   const database = findDatabase(databaseKey);
@@ -46,8 +29,7 @@ export async function startServer(databaseKey = "sqlite") {
   await runMain();
   const { Host } = await getAssemblyExports(getConfig().mainAssemblyName);
   await Host.Start(databaseKey);
-  const { profiles, samples } = JSON.parse(Host.Page());
-  Object.assign(options, { profiles, samples: [sqlSample, ...samples] });
+  Object.assign(options, JSON.parse(Host.Page()));
 
   return async (address, init) => {
     init?.signal?.throwIfAborted();
@@ -58,7 +40,7 @@ export async function startServer(databaseKey = "sqlite") {
       case "api/plan": return json(Host.Plan(init.body));
       case "api/query":
         return json(await untilAborted(init.signal,
-          Host.Query(init.body, headers.get("X-Demo-Permissions"), headers.get("X-Demo-Contact"), headers.get("X-Deepsea-Playground"))));
+          Host.Query(init.body, headers.get("X-Demo-Permissions"), headers.get("X-Demo-Customer"), headers.get("X-Deepsea-Playground"))));
     }
     if (address.startsWith("api/calls/")) return json(Host.Calls(address.slice("api/calls/".length)));
     return new Response("", { status: 404, statusText: "Not Found" });

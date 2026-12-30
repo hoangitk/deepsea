@@ -12,6 +12,9 @@ const databases = {
   pglite: { name: "Postgres", open: openPglite },
 };
 
+/** The keys and the names, for the buttons of the page. */
+export const databaseNames = Object.entries(databases).map(([key, { name }]) => ({ key, name }));
+
 export function findDatabase(key) {
   const database = Object.hasOwn(databases, key) ? databases[key] : undefined;
   if (!database) throw new Error(`'${key}' is not a database of this page. Use ${Object.keys(databases).join(" or ")}.`);

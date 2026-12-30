@@ -52,14 +52,14 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220p
 .tabs button { align-self: stretch; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--quiet); }
 .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
 
-/* Users */
-#profiles { display: flex; align-items: center; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
-#profiles legend { float: left; padding: 0 8px 0 0; color: var(--quiet); font-size: 12px; }
-#profiles label { padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; cursor: pointer; }
-#profiles label:hover { border-color: var(--accent); }
-#profiles label:has(:checked) { border-color: var(--accent); background: var(--select); font-weight: 600; }
-#profiles label:has(:focus-visible) { outline: 2px solid var(--accent); }
-#profiles input { position: absolute; opacity: 0; pointer-events: none; }
+/* Buttons for one of some values: the users. Deepsea.Playground.Wasm also uses it. */
+.choices { display: flex; align-items: center; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices legend { float: left; padding: 0 8px 0 0; color: var(--quiet); font-size: 12px; }
+.choices label { padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; cursor: pointer; }
+.choices label:hover { border-color: var(--accent); }
+.choices label:has(:checked) { border-color: var(--accent); background: var(--select); font-weight: 600; }
+.choices label:has(:focus-visible) { outline: 2px solid var(--accent); }
+.choices input { position: absolute; opacity: 0; pointer-events: none; }
 
 /* Samples */
 #samples { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 16px; }
@@ -163,7 +163,7 @@ span.type { color: var(--quiet); }
 
 @media (max-width: 860px) {
   header { flex-wrap: wrap; }
-  #profiles { flex-wrap: wrap; }
+  .choices { flex-wrap: wrap; }
   body { height: auto; }
   main { display: block; }
   .pane { height: 70dvh; border-bottom: 1px solid var(--line); }
