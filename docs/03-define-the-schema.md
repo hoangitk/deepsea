@@ -989,6 +989,103 @@ In one union, each name must be different. If two types have the same name, `Reg
 The clients use the names `Lab`, `Imaging`, and `Procedure` in fragments: `"...Lab": { ... }`.
 For the query syntax, see [Query a union](02-write-queries.md#query-a-union).
 
+### Use the unions of C# 15
+
+C# 15 (.NET 11) has the keyword `union`. Deepsea finds these unions, so you do not register them.
+The package is for .NET 10, and an application for .NET 11 uses the same package.
+
+```csharp
+public record Cat(string Name, int Lives);
+public record Dog(string Name, string Breed);
+public union Pet(Cat, Dog);
+
+schema.Register("pet/all", () => new List<Pet> { new Cat("Mi", 9), new Dog("Rex", "Labrador") });
+```
+
+```json
+{
+  "pet/all": {
+    "__typename": true,
+    "...Cat": {
+      "lives": true
+    },
+    "...Dog": {
+      "breed": true
+    }
+  }
+}
+```
+
+**Result**
+
+```json
+{
+  "data": {
+    "pet/all": [
+      {
+        "__typename": "Cat",
+        "lives": 9
+      },
+      {
+        "__typename": "Dog",
+        "breed": "Labrador"
+      }
+    ]
+  },
+  "errors": []
+}
+```
+
+The client, the field gates, the middleware, and the directives get the `Cat` or the `Dog`, and not the `Pet`. So:
+
+- A field outside a fragment gives `FIELD_NOT_FOUND`, also if all the types have it. A `union` has no common fields. Use a base type for them.
+- The properties of the union itself are not in the schema. Add an extension field to `Cat` and `Dog`, and not to `Pet`.
+- The value of `default(Pet)` is `null`, also if the type in the introspection has no `?`.
+
+The types in the union tell how a client selects it:
+
+| Union | In a query |
+| --- | --- |
+| `union Pet(Cat, Dog)`: only objects | Fragments |
+| `union Id(int, string)`: only scalars, and lists or dictionaries of scalars | `true` |
+| `union Result(Cat, string)`: objects and scalars | The application does not start. Put the scalar into a record, or map the union with [ScalarTypeMap](08-reference.md#types-that-you-must-change). |
+
+A type that has a `ScalarTypeMap`, for example `Uri`, cannot be in the union of a field.
+
+#### Unions in an argument
+
+The form of the JSON tells the type: a text, a number, `true` or `false`, a list, or an object. An argument can also have a union of objects and scalars:
+
+```csharp
+public record Filter(string Name);
+public union Search(string, Filter);
+
+schema.Register("pet/find", (Search by) => ...);
+```
+
+A client can send `"by": "Mi"` or `"by": { "name": "Mi" }`.
+
+If two types have the same form, for example `union Pet(Cat, Dog)` or `union Key(string, Guid)`, the application does not start.
+Use one parameter for each type. If you need the union, tell how to find the type: put `[JsonConverter]` on the union, or `[JsonUnion]` with a `TypeClassifier` (.NET 11).
+
+### Use closed classes
+
+A `closed` class of C# 15 tells all its derived types, so it is also a union. You do not register it:
+
+```csharp
+public closed record Shape(string Name);
+public record Circle(string Name, int Radius) : Shape(Name);
+public record Square(string Name, int Side) : Shape(Name);
+```
+
+A client can select `name` outside a fragment, and `"...Circle": { "radius": true }`. Without `closed`, a client gets only the fields of `Shape`.
+
+> [!CAUTION]
+> If you add `closed` to a class, a client can read the public properties of all its derived types.
+> Hide a property with `[Member(ignore: true)]`.
+
+To select the types yourself, use `unionTypes`: `[Member("Shape", [typeof(Circle)])]`.
+
 ## Read the schema
 
 `Introspect()` returns a description of the schema.
@@ -1097,7 +1194,8 @@ This is the result, without the part `directives`:
     "DateOnly",
     "Int",
     "String"
-  ]
+  ],
+  "oneOf": {}
 }
 ```
 
@@ -1109,6 +1207,7 @@ This is the result, without the part `directives`:
 | `unions` | The names in the fragments of each union, with their names in `types`: `"Shop.Models.Order": { "Lab": "Shop.Models.Lab" }` |
 | `enums` | The names of each enum, and the value that a client sends in an argument |
 | `scalarTypes` | The scalars that the schema uses, without the enums |
+| `oneOf` | The types of each [union of C#](#use-the-unions-of-c-15) that is a scalar or an argument: `"Shop.Models.Id": ["Int", "String"]` |
 | `directives` | The directives of the runtime. See [Directives in the introspection](#directives-in-the-introspection). |
 
 This is the notation of a type:
@@ -1129,7 +1228,7 @@ For all the C# types and their JSON, see [C# types and JSON](08-reference.md#c-t
   for example a type of a public property of a service.
 - The names are in a fixed order, so you can compare the introspection of two versions as text.
 - If you give two types the same name with `[Member("...")]`, `Introspect()` throws an exception.
-- If a type is not in `types`, `inputs`, `enums`, or `scalarTypes`, Deepsea does not know its shape, for example `Object`.
+- If a type is not in `types`, `inputs`, `enums`, `scalarTypes`, or `oneOf`, Deepsea does not know its shape, for example `Object`.
 - A field with an error is `null`, also if its type has no `?`.
 
 #### Values that can be `null`

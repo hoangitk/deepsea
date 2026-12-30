@@ -358,11 +358,12 @@ For more information, see [Write queries](02-write-queries.md).
 
 ## Try the demo
 
-The [demo](https://hoangitk.github.io/deepsea/) is a [playground](#use-the-playground) with movies and patients.
+The [demo](https://hoangitk.github.io/deepsea/) is a [playground](#use-the-playground) with an online shop, movies, and patients.
 It runs in your browser, so you do not install anything. Use it to try queries before you write your own service.
 
 1. Open the [demo](https://hoangitk.github.io/deepsea/).
-2. Select a sample, or write your own query.
+2. Select a sample, or write your own query. The samples read the shop from a database in your browser.
+   Select **SQLite** or **Postgres** at the top of the page. The tab **Calls** shows the SQL of each field.
 3. To run the query, press `Ctrl + Enter`.
 
 This query gets a movie, its authors, and its actors in one request:

@@ -105,7 +105,7 @@ Bắt đầu với [hướng dẫn sử dụng](docs/README.md) (tiếng Anh). X
 - **Field gate**: `IFieldGate` cho phép, thay thế hoặc từ chối từng giá trị của từng item ở phía server, trước các directive của client.
 - **Dữ liệu cá nhân**: `[PiiField]` và `PiiFieldGate` trả giá trị thật, che, thay bằng placeholder hoặc từ chối theo từng user và từng item, dựa trên `IPiiPolicy` của bạn. Gói: `Deepsea.Applications.PiiGates`. Xem [Protect personal data with PiiGates](docs/11-pii-gates.md).
 - **Variables**: `"$name"` lấy giá trị từ `variables` trong request.
-- **Union và fragments**: `__typename` cho biết kiểu, và `"...Lab": { ... }` chọn field của một kiểu. Xem [Query a union](docs/02-write-queries.md#query-a-union).
+- **Union và fragments**: `__typename` cho biết kiểu, và `"...Lab": { ... }` chọn field của một kiểu. Từ khóa `union` của C# 15 cũng dùng được. Xem [Query a union](docs/02-write-queries.md#query-a-union).
 - **Partial results**: field bị lỗi hoặc timeout trả về `null` kèm lỗi có path. Các field khác vẫn trả dữ liệu.
 - **Thực thi song song**: sibling field trong object projection có thể chạy song song; cấu hình `MaxConcurrentTasks` để giới hạn concurrency.
 

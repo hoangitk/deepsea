@@ -2,6 +2,18 @@
 
 The five packages have the same version. All the versions are previews, so the API can change.
 
+## 1.0.0-preview.5
+
+This version supports the unions of C# 15. It has no breaking changes.
+
+- **Unions of C# 15.** A field can return `union Pet(Cat, Dog)`, and a client selects it with fragments. `union Id(int, string)` is a scalar.
+  A `closed` class is also a union. The package is still for .NET 10. See [Use the unions of C# 15](docs/03-define-the-schema.md#use-the-unions-of-c-15).
+- **Introspection** has the new part `oneOf`, with the types of a union that is a scalar or an argument.
+- In .NET 11, the error for a bad argument also tells the name of a field with special characters, for example `it's`.
+- **Correction:** a query can now select the fields of a nullable struct, for example a field with the type `Place?`.
+  In `preview.4`, this was always the error `FIELD_NOT_FOUND`.
+- **The online playground** shows an online shop in a real database. Select SQLite or Postgres at the top of the page. The tab **Calls** shows the SQL.
+
 ## 1.0.0-preview.4
 
 This version corrects a security error. It also finds many bad queries that `preview.3` accepted silently.

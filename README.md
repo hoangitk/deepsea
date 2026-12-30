@@ -105,7 +105,7 @@ Start with the [user guide](docs/README.md). See the [Core Feature Guide](docs/c
 - **Field gates**: `IFieldGate` allows, replaces, or denies each value of each item on the server, before the client directives.
 - **Personal data**: `[PiiField]` and `PiiFieldGate` show, mask, redact, or deny a value for each user and each item, with your own `IPiiPolicy`. Package: `Deepsea.Applications.PiiGates`. See [Protect personal data with PiiGates](docs/11-pii-gates.md).
 - **Variables**: `"$name"` gets its value from `variables` in the request.
-- **Union & fragments**: `__typename` gives the type, and `"...Lab": { ... }` selects the fields of one type. See [Query a union](docs/02-write-queries.md#query-a-union).
+- **Union & fragments**: `__typename` gives the type, and `"...Lab": { ... }` selects the fields of one type. The keyword `union` of C# 15 also works. See [Query a union](docs/02-write-queries.md#query-a-union).
 - **Partial results**: an error or a timeout in one field gives `null` and an error with a path. The other fields still return data.
 - **Parallel execution**: sibling fields in object projections can run concurrently; configure `MaxConcurrentTasks` to cap concurrency.
 

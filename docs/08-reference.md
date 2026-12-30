@@ -288,6 +288,7 @@ give `UNPROJECTED_NON_SCALAR`. Return a list of a class or a record.
 | Your class, record, struct, or interface | An object. The client selects its fields. |
 | `object` | The client writes `true`. If the value is an object with fields, the client gets `UNPROJECTED_NON_SCALAR`. As an argument, it is a `JsonElement`. |
 | `ExpandoObject`, `Dictionary<string, object>` | The same as `object`, for each of the values |
+| A `union` of C# 15 | The value in the union. See [Use the unions of C# 15](03-define-the-schema.md#use-the-unions-of-c-15). |
 | A tuple, an anonymous type | `UNPROJECTED_NON_SCALAR`. Return a record. |
 
 ### JSON values
